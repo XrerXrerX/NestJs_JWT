@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  iduser        Int          @id @default(autoincrement())
+  username      String       @unique
+  balance       Int          @default(0)
+  namabank      String?      // "BCA"
+  nama_rekening String?      // "John Doe"
+  rekening      String?      // "1234567890"
+  number_phone  String?      // "+628123456789"
+  mail          String       @unique
+  is_verified   Boolean      @default(false)
+  last_login    DateTime?
+  groupdp       String?      // groupA
+  groupwd       String?      // groupB
+  referral      String?      // "REF123" (kode referral milik user, kalau ada)
+  role          UserRole     @default(PLAYER)
+  created_at    DateTime     @default(now())
+  updated_at    DateTime     @updatedAt
+
+  // relations
+  logbase       UserLogbase?
+  auth          UserAuth?
+  referrals     Referral[]   // referral log transaksi dsb.
+}
+
+model UserLogbase {
+  idlogbase     Int      @id @default(autoincrement())
+  iduser        Int      @unique
+  username      String
+  password_hash String
+
+  // relation
+  user          User     @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+
+  @@index([username])
+}
+
+model UserAuth {
+  // 1-1 ke user, iduser juga jadi PK supaya strictly one-to-one
+  iduser       Int      @id
+  tokenrefresh String?  // boleh null saat create
+
+  user         User     @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+}
+
+model Referral {
+  id           Int       @id @default(autoincrement())
+  iduser       Int
+  refferal     String    // (ikut ejaan body kamu) kode referral terkait transaksi
+  commision    Int       @default(0)
+  id_transaction String?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  user         User      @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+
+  @@index([iduser])
+}
+
+enum UserRole {
+  PLAYER
+  ADMIN
+}
