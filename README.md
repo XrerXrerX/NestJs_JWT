@@ -26,6 +26,14 @@
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
 ## Project setup
+.env.example
+DATABASE_URL="postgresql://postgres:password@localhost:5432/yourdbname"
+
+#Ubah password, localhost, 5432, dan nama_db_kamu sesuai database-mu.
+
+JWT_ACCESS_SECRET="yourTokenWith32Length"
+JWT_REFRESH_SECRET="yourTokenWith32Length"
+
 
 ```bash
 $ npm install
