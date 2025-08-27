@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["auth", "user", "game", "transaction", "public"]
+}
+
+// Auth Schema Models
+model User {
+  iduser        Int          @id @default(autoincrement())
+  username      String       @unique
+  mail          String       @unique
+  is_verified   Boolean      @default(false)
+  role          UserRole     @default(PLAYER)
+  last_login    DateTime?
+  created_at    DateTime     @default(now())
+  updated_at    DateTime     @updatedAt
+
+  // relations
+  logbase       UserLogbase?
+  auth          UserAuth?
+  profile       UserProfile?
+  
+  @@schema("auth")
+}
+
+model UserLogbase {
+  idlogbase     Int      @id @default(autoincrement())
+  iduser        Int      @unique
+  username      String
+  password_hash String
+
+  user          User     @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+  
+  @@schema("auth")
+  @@index([username])
+}
+
+model UserAuth {
+  iduser       Int      @id
+  tokenrefresh String?
+
+  user         User     @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+  
+  @@schema("auth")
+}
+
+// User Schema Models
+model UserProfile {
+  iduser        Int      @id
+  balance       Int      @default(0)
+  groupdp       String?
+  groupwd       String?
+  referral      String?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // relations
+  user          User     @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+  bank_accounts BankAccount[]
+  referrals     Referral[]
+  
+  @@schema("user")
+}
+
+model BankAccount {
+  id           Int      @id @default(autoincrement())
+  iduser       Int
+  namabank     String
+  nama_rekening String
+  rekening     String
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now())
+
+  user_profile UserProfile @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+  deposits     Deposit[]
+  withdrawals  Withdrawal[]
+  
+  @@schema("user")
+  @@unique([rekening, namabank])
+}
+
+model Referral {
+  id           Int       @id @default(autoincrement())
+  iduser       Int
+  refferal     String
+  commision    Int       @default(0)
+  id_transaction String?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  user_profile UserProfile @relation(fields: [iduser], references: [iduser], onDelete: Cascade)
+  
+  @@schema("user")
+  @@index([iduser])
+}
+
+// Game Schema Models
+model Game {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  
+  sessions    GameSession[]
+  
+  @@schema("game")
+}
+
+model GameSession {
+  id        Int      @id @default(autoincrement())
+  iduser    Int
+  game_id   Int
+  status    GameStatus @default(ACTIVE)
+  started_at DateTime @default(now())
+  ended_at   DateTime?
+
+  game      Game     @relation(fields: [game_id], references: [id])
+  results   GameResult[]
+  
+  @@schema("game")
+  @@index([iduser])
+}
+
+model GameResult {
+  id           Int      @id @default(autoincrement())
+  session_id   Int
+  iduser       Int
+  result       String
+  score        Int
+  created_at   DateTime @default(now())
+
+  session      GameSession @relation(fields: [session_id], references: [id])
+  
+  @@schema("game")
+  @@index([iduser])
+}
+
+// Transaction Schema Models
+model Deposit {
+  id           Int           @id @default(autoincrement())
+  iduser       Int
+  amount       Int
+  bank_account_id Int
+  status       TransactionStatus @default(PENDING)
+  reference_id String?
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+
+  bank_account BankAccount   @relation(fields: [bank_account_id], references: [id])
+  
+  @@schema("transaction")
+  @@index([iduser])
+}
+
+model Withdrawal {
+  id           Int           @id @default(autoincrement())
+  iduser       Int
+  amount       Int
+  bank_account_id Int
+  status       TransactionStatus @default(PENDING)
+  reference_id String?
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+
+  bank_account BankAccount   @relation(fields: [bank_account_id], references: [id])
+  
+  @@schema("transaction")
+  @@index([iduser])
+}
+
+// Enums
+enum UserRole {
+  PLAYER
+  ADMIN
+}
+
+enum GameStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
